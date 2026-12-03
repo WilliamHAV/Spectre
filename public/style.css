@@ -68,3 +68,7 @@ code { background: #eef1ee; padding: 1px 5px; border-radius: 4px; font-size: 12.
 .ok { color: var(--accent); font-size: 13px; }
 .reason { display: block; color: var(--muted); font-size: 12px; max-width: 260px; }
 details summary { cursor: pointer; font-size: 13px; color: var(--muted); margin-top: 12px; }
+.login-page { min-height: 100vh; display: grid; place-items: center; }
+.login-card { width: 340px; display: grid; gap: 12px; }
+.login-card .error:empty { display: none; }
+.who { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); }

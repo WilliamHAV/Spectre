@@ -48,6 +48,8 @@ export interface WorkerDeps {
 export class SendWorker {
   private timer: NodeJS.Timeout | null = null;
   private running = false;
+  private inFlight: Promise<void> | null = null;
+  private stopped = false;
   private lastHealthCheck = 0;
   private readonly now: () => Date;
   private readonly sleep: (ms: number) => Promise<void>;
@@ -65,8 +67,9 @@ export class SendWorker {
   }
 
   start(): void {
+    this.stopped = false;
     const loop = async () => {
-      if (this.running) return;
+      if (this.running || this.stopped) return;
       this.running = true;
       try {
         if (Date.now() - this.lastHealthCheck > 15 * 60_000) await this.refreshHealth();
@@ -78,13 +81,19 @@ export class SendWorker {
         this.running = false;
       }
     };
-    this.timer = setInterval(loop, this.cfg.workerIntervalMs);
-    void loop();
+    const run = () => {
+      if (!this.running) this.inFlight = loop();
+    };
+    this.timer = setInterval(run, this.cfg.workerIntervalMs);
+    run();
   }
 
-  stop(): void {
+  /** Stop scheduling batches and wait for the current one to finish recording its results. */
+  async stop(): Promise<void> {
+    this.stopped = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    await this.inFlight;
   }
 
   /** Read quality rating and limit tier from Meta. A RED rating stops all sending. */

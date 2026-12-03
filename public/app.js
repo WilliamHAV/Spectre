@@ -4,6 +4,10 @@ const fmt = (iso) => (iso ? new Date(iso).toLocaleString() : '');
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  if (res.status === 401) {
+    location.assign('/login');
+    throw new Error('Signed out');
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
   return data;
@@ -59,6 +63,7 @@ $('#import-form').onsubmit = async (e) => {
       method: 'POST',
       body: {
         csv: await file.text(),
+        fileName: file.name,
         defaultCountry: $('#country').value.trim() || undefined,
         tag: $('#tag').value.trim() || undefined,
         attestation: source ? { source, confirmed } : undefined,
@@ -233,5 +238,17 @@ async function loadInbound() {
     : '<tr><td colspan="3" class="hint">No replies yet.</td></tr>';
 }
 
-await Promise.all([loadStatus(), loadContacts(), loadTemplates(), loadCampaigns(), loadInbound()]);
-setInterval(() => { loadStatus(); loadCampaigns(); loadInbound(); loadContacts(); }, 4000);
+async function loadAudit() {
+  const rows = await api('/api/audit');
+  $('#audit tbody').innerHTML = rows.map((r) => `<tr><td>${fmt(r.at)}</td><td>${esc(r.user_email ?? 'system')}</td><td><code>${esc(r.action)}</code></td><td>${esc(Object.entries(r.detail).filter(([, v]) => v !== null).map(([k, v]) => `${k}: ${v}`).join(' · '))}</td></tr>`).join('');
+}
+
+$('#logout').onclick = async () => {
+  await fetch('/auth/logout', { method: 'POST' });
+  location.assign('/login');
+};
+
+const me = await api('/api/me');
+$('#me').textContent = me.email;
+await Promise.all([loadStatus(), loadContacts(), loadTemplates(), loadCampaigns(), loadInbound(), loadAudit()]);
+setInterval(() => { loadStatus(); loadCampaigns(); loadInbound(); loadContacts(); loadAudit(); }, 4000);

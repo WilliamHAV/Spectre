@@ -26,6 +26,11 @@ export interface Config {
   sendWindowEndHour: number;
   timeZone: string;
   workerIntervalMs: number;
+  sessionTtlHours: number;
+  /** Express "trust proxy" setting. Set when running behind a TLS-terminating proxy (Caddy, nginx, Fly, Render). */
+  trustProxy: string | number | boolean;
+  /** If set and no users exist yet, this account is created at startup. */
+  bootstrapAdmin: { email: string; password: string } | null;
 }
 
 function int(name: string, fallback: number): number {
@@ -70,7 +75,16 @@ export function loadConfig(): Config {
     sendWindowEndHour: int('SEND_WINDOW_END_HOUR', 20),
     timeZone: str('TZ') ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     workerIntervalMs: int('WORKER_INTERVAL_MS', 5000),
+    sessionTtlHours: int('SESSION_TTL_HOURS', 12),
+    trustProxy: parseTrustProxy(str('TRUST_PROXY')),
+    bootstrapAdmin: str('ADMIN_EMAIL') && str('ADMIN_PASSWORD') ? { email: str('ADMIN_EMAIL')!, password: str('ADMIN_PASSWORD')! } : null,
   };
+}
+
+function parseTrustProxy(v: string | null): string | number | boolean {
+  if (v === null || v === 'false') return false;
+  if (v === 'true') return true;
+  return /^\d+$/.test(v) ? Number(v) : v;
 }
 
 /** Test/dev helper: a full config with safe defaults. */
@@ -93,6 +107,9 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     sendWindowEndHour: 24,
     timeZone: 'UTC',
     workerIntervalMs: 5000,
+    sessionTtlHours: 12,
+    trustProxy: false,
+    bootstrapAdmin: null,
     ...overrides,
   };
 }

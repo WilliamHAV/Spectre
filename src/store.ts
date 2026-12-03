@@ -140,6 +140,26 @@ CREATE TABLE IF NOT EXISTS inbound_messages (
   text TEXT,
   received_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  last_login_at TEXT
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS audit_log (
+  id INTEGER PRIMARY KEY,
+  at TEXT NOT NULL,
+  user_email TEXT,
+  action TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '{}'
+);
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -195,6 +215,65 @@ export class Store {
       this.db.exec('ROLLBACK');
       throw e;
     }
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  // ---------- users & sessions ----------
+  createUser(email: string, passwordHash: string): number {
+    const r = this.db.prepare('INSERT INTO users (email, password_hash, created_at) VALUES (?, ?, ?)').run(email.trim().toLowerCase(), passwordHash, nowIso());
+    return Number(r.lastInsertRowid);
+  }
+
+  setUserPassword(email: string, passwordHash: string): boolean {
+    return this.db.prepare('UPDATE users SET password_hash = ? WHERE email = ?').run(passwordHash, email.trim().toLowerCase()).changes > 0;
+  }
+
+  getUserByEmail(email: string): { id: number; email: string; password_hash: string } | null {
+    return (this.db.prepare('SELECT id, email, password_hash FROM users WHERE email = ?').get(email.trim().toLowerCase()) as any) ?? null;
+  }
+
+  userCount(): number {
+    return Number((this.db.prepare('SELECT COUNT(*) AS n FROM users').get() as Row).n);
+  }
+
+  createSession(tokenHash: string, userId: number, expiresAt: string): void {
+    this.db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)').run(tokenHash, userId, nowIso(), expiresAt);
+    this.db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').run(nowIso(), userId);
+  }
+
+  getSessionUser(tokenHash: string, now = nowIso()): { id: number; email: string } | null {
+    return (
+      (this.db
+        .prepare('SELECT u.id, u.email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?')
+        .get(tokenHash, now) as any) ?? null
+    );
+  }
+
+  deleteSession(tokenHash: string): void {
+    this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+  }
+
+  deleteExpiredSessions(now = nowIso()): void {
+    this.db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now);
+  }
+
+  deleteUserSessions(userId: number): void {
+    this.db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+  }
+
+  // ---------- audit ----------
+  audit(userEmail: string | null, action: string, detail: Record<string, unknown> = {}): void {
+    this.db.prepare('INSERT INTO audit_log (at, user_email, action, detail) VALUES (?, ?, ?, ?)').run(nowIso(), userEmail, action, JSON.stringify(detail));
+  }
+
+  listAudit(limit = 100): Array<{ id: number; at: string; user_email: string | null; action: string; detail: Record<string, unknown> }> {
+    return (this.db.prepare('SELECT * FROM audit_log ORDER BY id DESC LIMIT ?').all(limit) as Row[]).map((r) => ({
+      ...(r as any),
+      detail: JSON.parse(r.detail as string),
+    }));
   }
 
   // ---------- settings ----------

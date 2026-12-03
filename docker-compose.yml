@@ -1,0 +1,36 @@
+# Spectre + Caddy (automatic HTTPS via Let's Encrypt).
+# 1. Point a DNS A record for your domain at this server.
+# 2. cp .env.example .env and fill it in (set DOMAIN too).
+# 3. docker compose up -d --build
+services:
+  spectre:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /data/spectre.db
+      TRUST_PROXY: "1"   # one proxy (Caddy) in front: needed for secure cookies and real client IPs
+    volumes:
+      - spectre-data:/data
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - spectre
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env, e.g. spectre.example.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  spectre-data:
+  caddy-data:
+  caddy-config:

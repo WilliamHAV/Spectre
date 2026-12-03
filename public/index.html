@@ -9,7 +9,7 @@
 <body>
   <header class="top">
     <div class="brand">Spectre <span class="sub">WhatsApp campaigns · official Cloud API</span></div>
-    <div id="mode" class="badge"></div>
+    <div class="who"><div id="mode" class="badge"></div><span id="me"></span><button id="logout" class="ghost">Sign out</button></div>
   </header>
 
   <div id="hold" class="banner danger" hidden>
@@ -105,6 +105,12 @@
       <h2>Replies</h2>
       <p class="hint">STOP / UNSUBSCRIBE opts the contact out automatically. START opts them back in.</p>
       <table id="inbound"><thead><tr><th>When</th><th>From</th><th>Message</th></tr></thead><tbody></tbody></table>
+    </section>
+    <section class="card">
+      <details>
+        <summary>Audit log: who imported, launched, paused or changed settings</summary>
+        <table id="audit"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Details</th></tr></thead><tbody></tbody></table>
+      </details>
     </section>
   </main>
   <script src="/app.js" type="module"></script>

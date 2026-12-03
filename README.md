@@ -12,6 +12,13 @@ npm install
 npm start            # http://localhost:3000
 ```
 
+On first start, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters) to create your login,
+or run `npm run user:add -- you@example.com`. For example:
+
+```bash
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='choose-a-long-one' npm start
+```
+
 With no access token, Spectre runs in **dry run** mode. Nothing leaves the server, sample
 templates are provided, and delivery/read receipts are simulated. Numbers ending in `0000`
 fail as "not on WhatsApp". Try it with `examples/contacts.csv`, default country `ZA`.
@@ -19,7 +26,7 @@ fail as "not on WhatsApp". Try it with `examples/contacts.csv`, default country 
 Requires Node 22.13+ (uses the built-in `node:sqlite`).
 
 ```bash
-npm test             # 29 tests
+npm test             # 38 tests
 npm run typecheck
 ```
 
@@ -50,28 +57,30 @@ npm run typecheck
 | Opt-out | STOP, UNSUBSCRIBE, CANCEL, etc. opt out instantly, drop queued messages, and send a confirmation (allowed, because the person just messaged you). |
 | Template paused by Meta | Campaigns using it pause automatically. |
 
-## Going live
+## Deploying and going live
 
-1. Create a Meta Business portfolio and complete **business verification**.
-2. In the Meta developer dashboard, add the **WhatsApp** product, register your phone number and
-   create a **System User** with a permanent token (`whatsapp_business_messaging`,
-   `whatsapp_business_management`).
-3. Create templates in WhatsApp Manager. Marketing templates should say who you are and how to
-   opt out ("Reply STOP to unsubscribe").
-4. Copy `.env.example` to `.env` and fill in the token, phone number ID, WABA ID, app secret and
-   a webhook verify token of your choosing.
-5. Deploy behind HTTPS and set the webhook URL to `https://your-host/webhook`. Subscribe to
-   `messages`, `message_template_status_update`, `phone_number_quality_update` and
-   `account_update`.
-6. Start small: send your first campaigns to your most engaged contacts, watch the quality
-   rating, and let Meta raise your limit.
+See **[docs/deploy.md](docs/deploy.md)**: Docker + Caddy (automatic HTTPS) on a small server,
+connecting your WhatsApp Business account, webhooks, backups and security notes.
+
+```bash
+cp .env.example .env   # fill in DOMAIN, ADMIN_EMAIL, ADMIN_PASSWORD, …
+docker compose up -d --build
+```
+
+## Users and audit log
+
+- Everything except `/login`, `/healthz` and the signed `/webhook` requires a signed-in user.
+- `npm run user:add -- email` and `npm run user:password -- email` manage accounts.
+- The **audit log** in the dashboard records who imported which file and on what consent
+  basis, and who launched, paused or resumed campaigns or cleared a hold.
 
 ## Project layout
 
 ```
 src/
-  index.ts            entry: config, client (live or dry run), worker, server
+  index.ts            entry: config, client (live or dry run), worker, server, shutdown
   server.ts           REST API + webhook endpoint + static dashboard
+  auth.ts             passwords (scrypt), sessions, login throttle, CSRF guard, headers
   worker.ts           send loop: limits, window, frequency cap, error handling
   webhook.ts          statuses, STOP/START, quality & template events, signature check
   campaigns.ts        create / preview / launch / pause / resume, account hold
@@ -80,13 +89,14 @@ src/
   store.ts            SQLite persistence
   whatsapp/client.ts  Cloud API client + dry-run client
   whatsapp/errors.ts  Meta error code → action
-public/               dashboard (vanilla HTML/JS)
+scripts/              user management, database backup
+public/               dashboard + login page (vanilla HTML/JS)
 test/                 node:test suites
 ```
 
 ## Not in this version yet
 
-- Login/auth for the dashboard. **Put it behind auth before exposing it publicly.**
+- Roles (every user can do everything) and two-factor sign-in.
 - Dynamic URL buttons, text-header variables, carousel/flow templates.
 - Multiple phone numbers or WhatsApp Business Accounts.
 - A two-way inbox for replying to customers.
