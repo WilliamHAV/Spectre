@@ -1,0 +1,6 @@
+phone,name,city,tags,opt_in_at,opt_in_source
++27821111111,Thandi,Cape Town,vip,2026-11-01,Website checkout tick-box
++27822222222,Pieter,Durban,,2026-11-02,In-store sign-up form
+082 333 3333,,Johannesburg,vip,2026-11-03,Website checkout tick-box
++27824440000,Bad Number,Pretoria,,2026-11-04,Website checkout tick-box
+0825555555,Lerato,Bloemfontein,,,

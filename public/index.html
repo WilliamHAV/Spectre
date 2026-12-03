@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Spectre: WhatsApp campaigns</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">Spectre <span class="sub">WhatsApp campaigns · official Cloud API</span></div>
+    <div id="mode" class="badge"></div>
+  </header>
+
+  <div id="hold" class="banner danger" hidden>
+    <strong>All sending is on hold.</strong> <span id="hold-reason"></span>
+    <button id="hold-clear" class="ghost">I've reviewed this, clear hold</button>
+  </div>
+
+  <main>
+    <section class="health">
+      <div class="stat">
+        <div class="label">Unique people reached, last 24h</div>
+        <div class="value"><span id="used">–</span> / <span id="limit">–</span></div>
+        <div class="meter"><div id="meter-fill"></div></div>
+        <div class="hint">Meta's messaging limit. Unsent messages wait for the next window.</div>
+      </div>
+      <div class="stat">
+        <div class="label">Quality rating</div>
+        <div class="value" id="quality">–</div>
+        <div class="hint">Blocks and reports lower it. YELLOW halves our pace; RED stops sending.</div>
+      </div>
+      <div class="stat">
+        <div class="label">Contacts</div>
+        <div class="value"><span id="optin">–</span> <small>opted in</small></div>
+        <div class="hint"><span id="optout">0</span> opted out (never messaged)</div>
+      </div>
+      <div class="stat">
+        <div class="label">Send window</div>
+        <div class="value small" id="window">–</div>
+        <div class="hint" id="rules">–</div>
+      </div>
+      <div class="stat settings">
+        <label>Own daily cap <input id="manual-limit" type="number" min="1" placeholder="use Meta tier" /></label>
+        <div class="row"><button id="save-limit" class="ghost">Save</button><button id="refresh-health" class="ghost">Refresh from Meta</button></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>1 · Import contacts</h2>
+      <p class="hint">CSV with a <code>phone</code> column. Optional: <code>name</code>, <code>tags</code>, <code>opt_in_at</code>, <code>opt_in_source</code>, and any other columns you want to use as template variables.</p>
+      <form id="import-form" class="grid">
+        <label>CSV file <input type="file" id="csv-file" accept=".csv,text/csv" required /></label>
+        <label>Default country (for numbers without +code) <input id="country" maxlength="2" placeholder="e.g. ZA" /></label>
+        <label>Tag to add <input id="tag" placeholder="e.g. newsletter" /></label>
+        <fieldset class="consent">
+          <legend>Consent</legend>
+          <p class="hint">Rows that have <code>opt_in_at</code> and <code>opt_in_source</code> use those. For rows that don't, describe how these people opted in:</p>
+          <label>Where/how they opted in <input id="att-source" placeholder="e.g. Checkout tick-box: 'Send me offers on WhatsApp'" /></label>
+          <label class="check"><input type="checkbox" id="att-confirm" /> I confirm everyone in this file agreed to receive WhatsApp messages from us.</label>
+        </fieldset>
+        <button type="submit">Import</button>
+      </form>
+      <div id="import-result"></div>
+      <details>
+        <summary>Contacts</summary>
+        <table id="contacts"><thead><tr><th>Phone</th><th>Name</th><th>Tags</th><th>Opt-in</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>2 · Templates <button id="sync" class="ghost">Sync from Meta</button></h2>
+      <p class="hint">Messages you start must use a template Meta has approved. Create templates in WhatsApp Manager, then sync.</p>
+      <div id="templates" class="templates"></div>
+    </section>
+
+    <section class="card">
+      <h2>3 · New campaign</h2>
+      <form id="campaign-form" class="grid">
+        <label>Name <input id="c-name" required placeholder="December offer" /></label>
+        <label>Template <select id="c-template" required></select></label>
+        <div id="c-header" hidden><label>Header <span id="c-header-kind"></span> URL (public https) <input id="c-media" type="url" placeholder="https://…" /></label></div>
+        <div id="c-vars"></div>
+        <label>Only contacts tagged <input id="c-tag" placeholder="leave empty for everyone opted in" /></label>
+        <div class="row">
+          <button type="submit">Create &amp; preview</button>
+        </div>
+      </form>
+      <div id="preview" hidden>
+        <h3>Preview</h3>
+        <div id="preview-body"></div>
+        <div class="row">
+          <label>Schedule (optional) <input type="datetime-local" id="c-schedule" /></label>
+          <button id="launch">Launch</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4 · Campaigns</h2>
+      <table id="campaigns"><thead><tr><th>Campaign</th><th>Template</th><th>Status</th><th>Progress</th><th>Delivered</th><th>Read</th><th>Failed / skipped</th><th></th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <section class="card">
+      <h2>Replies</h2>
+      <p class="hint">STOP / UNSUBSCRIBE opts the contact out automatically. START opts them back in.</p>
+      <table id="inbound"><thead><tr><th>When</th><th>From</th><th>Message</th></tr></thead><tbody></tbody></table>
+    </section>
+  </main>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
