@@ -1,4 +1,5 @@
 import type { CountryCode } from 'libphonenumber-js';
+import type { MarketingHoursProfile } from './marketingHours.ts';
 
 export interface Config {
   port: number;
@@ -26,6 +27,8 @@ export interface Config {
   sendWindowEndHour: number;
   timeZone: string;
   workerIntervalMs: number;
+  /** Legal hours for MARKETING campaigns. "za" = SA Consumer Protection Act Reg. 4. */
+  marketingHours: MarketingHoursProfile;
   sessionTtlHours: number;
   /** Express "trust proxy" setting. Set when running behind a TLS-terminating proxy (Caddy, nginx, Fly, Render). */
   trustProxy: string | number | boolean;
@@ -75,10 +78,17 @@ export function loadConfig(): Config {
     sendWindowEndHour: int('SEND_WINDOW_END_HOUR', 20),
     timeZone: str('TZ') ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     workerIntervalMs: int('WORKER_INTERVAL_MS', 5000),
+    marketingHours: parseMarketingHours(str('MARKETING_HOURS')),
     sessionTtlHours: int('SESSION_TTL_HOURS', 12),
     trustProxy: parseTrustProxy(str('TRUST_PROXY')),
     bootstrapAdmin: str('ADMIN_EMAIL') && str('ADMIN_PASSWORD') ? { email: str('ADMIN_EMAIL')!, password: str('ADMIN_PASSWORD')! } : null,
   };
+}
+
+function parseMarketingHours(v: string | null): MarketingHoursProfile {
+  const p = (v ?? 'none').toLowerCase();
+  if (p !== 'none' && p !== 'za') throw new Error(`MARKETING_HOURS must be "za" or "none", got "${v}"`);
+  return p;
 }
 
 function parseTrustProxy(v: string | null): string | number | boolean {
@@ -107,6 +117,7 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     sendWindowEndHour: 24,
     timeZone: 'UTC',
     workerIntervalMs: 5000,
+    marketingHours: 'none',
     sessionTtlHours: 12,
     trustProxy: false,
     bootstrapAdmin: null,

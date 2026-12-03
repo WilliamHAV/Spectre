@@ -26,7 +26,7 @@ fail as "not on WhatsApp". Try it with `examples/contacts.csv`, default country 
 Requires Node 22.13+ (uses the built-in `node:sqlite`).
 
 ```bash
-npm test             # 38 tests
+npm test             # 42 tests
 npm run typecheck
 ```
 
@@ -51,6 +51,7 @@ npm run typecheck
 | Quality | YELLOW halves the daily budget. RED or FLAGGED puts **all sending on hold** until a person clears it. |
 | Frequency cap | At most `MARKETING_CAP_PER_WEEK` marketing messages per person per 7 days. |
 | Send window | Only sends between `SEND_WINDOW_START_HOUR` and `SEND_WINDOW_END_HOUR` (`TZ`). |
+| SA marketing hours | `MARKETING_HOURS=za`: marketing only Mon–Fri 08–20, Sat 09–13, never Sundays or SA public holidays (CPA Reg. 4). Utility messages unaffected. |
 | Throughput | `SEND_RATE_PER_SECOND`, with backoff on rate-limit errors (130429, 80007, 131056). |
 | Error handling | 131050 (user stopped marketing) → opt-out. 131049/131026 → fail, never retried. Template errors (132xxx) → pause that campaign. Account errors (131048 spam limit, 368, 131031, 190…) → hold everything. |
 | Broken messages | A contact missing a variable is skipped rather than sent "Hi ,". |
@@ -59,7 +60,10 @@ npm run typecheck
 
 ## Deploying and going live
 
-See **[docs/deploy.md](docs/deploy.md)**: Docker + Caddy (automatic HTTPS) on a small server,
+**wmarketing.co.za:** follow **[docs/setup-wmarketing.md](docs/setup-wmarketing.md)**
+(Spectre on `app.wmarketing.co.za`, Meta setup, and the South African POPIA/CPA rules).
+
+General guide: **[docs/deploy.md](docs/deploy.md)**: Docker + Caddy (automatic HTTPS) on a small server,
 connecting your WhatsApp Business account, webhooks, backups and security notes.
 
 ```bash

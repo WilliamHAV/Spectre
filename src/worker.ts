@@ -2,6 +2,7 @@ import type { Config } from './config.ts';
 import { holdAllSending, startCampaign } from './campaigns.ts';
 import { toWaId } from './phone.ts';
 import type { Store, TemplateRow } from './store.ts';
+import { marketingAllowed } from './marketingHours.ts';
 import { renderForContact } from './templates.ts';
 import { WhatsAppApiError, type WhatsAppClient } from './whatsapp/client.ts';
 import { classifyError, MAX_RETRIES } from './whatsapp/errors.ts';
@@ -132,9 +133,11 @@ export class SendWorker {
     const maxSends = Math.max(1, Math.ceil((this.cfg.sendRatePerSecond * this.cfg.workerIntervalMs) / 1000));
     const gapMs = 1000 / this.cfg.sendRatePerSecond;
     const weekAgo = new Date(now.getTime() - 7 * DAY_MS).toISOString();
+    // Outside legal marketing hours, marketing messages simply wait; utility messages still go.
+    const marketingOk = marketingAllowed(now, this.cfg.marketingHours);
 
     const templates = new Map<number, TemplateRow | null>();
-    const due = this.store.dueMessages(nowIso, maxSends * 3);
+    const due = this.store.dueMessages(nowIso, maxSends * 3, !marketingOk);
     if (due.length === 0) {
       this.completeFinished(nowIso);
       return { ...report, stoppedBecause: 'nothing_due' };

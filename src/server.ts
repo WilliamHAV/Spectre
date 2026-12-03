@@ -13,6 +13,7 @@ import {
 } from './campaigns.ts';
 import type { Config } from './config.ts';
 import { importContacts } from './importer.ts';
+import { describeMarketingHours, marketingAllowed } from './marketingHours.ts';
 import type { Store } from './store.ts';
 import { analyzeTemplate } from './templates.ts';
 import { handleWebhook, verifySignature } from './webhook.ts';
@@ -119,6 +120,8 @@ export function createServer(store: Store, client: WhatsAppClient, cfg: Config, 
       sendWindow: `${cfg.sendWindowStartHour}:00–${cfg.sendWindowEndHour}:00 ${cfg.timeZone}`,
       sendRatePerSecond: cfg.sendRatePerSecond,
       marketingCapPerWeek: cfg.marketingCapPerWeek,
+      marketingHours: describeMarketingHours(cfg.marketingHours),
+      marketingAllowedNow: marketingAllowed(new Date(), cfg.marketingHours),
       contacts: store.contactCounts(),
     });
   });

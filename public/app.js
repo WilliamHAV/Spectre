@@ -29,7 +29,8 @@ async function loadStatus() {
   $('#optin').textContent = s.contacts.optedIn;
   $('#optout').textContent = s.contacts.optedOut;
   $('#window').textContent = `${s.sendWindow} ${s.inSendWindow ? '· open' : '· closed'}`;
-  $('#rules').textContent = `${s.sendRatePerSecond} msg/s · max ${s.marketingCapPerWeek} marketing msgs per person per week`;
+  $('#rules').textContent = `${s.sendRatePerSecond} msg/s · max ${s.marketingCapPerWeek} marketing msgs per person per week` +
+    (s.marketingHours ? ` · ${s.marketingHours} · marketing ${s.marketingAllowedNow ? 'allowed now' : 'paused until allowed'}` : '');
   if (document.activeElement !== $('#manual-limit')) $('#manual-limit').value = s.dailyLimitManual ?? '';
   $('#hold').hidden = !s.accountHold;
   $('#hold-reason').textContent = s.accountHold ?? '';

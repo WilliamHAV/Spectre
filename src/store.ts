@@ -446,14 +446,15 @@ export class Store {
   }
 
   /** Queued messages of running campaigns that are due, oldest campaign first. */
-  dueMessages(now: string, limit: number): MessageRow[] {
+  dueMessages(now: string, limit: number, excludeMarketing = false): MessageRow[] {
     return this.db
       .prepare(
         `SELECT m.* FROM messages m JOIN campaigns c ON c.id = m.campaign_id
          WHERE m.status = 'queued' AND c.status = 'running' AND (m.next_attempt_at IS NULL OR m.next_attempt_at <= ?)
+           AND (? = 0 OR c.category <> 'MARKETING')
          ORDER BY c.id, m.id LIMIT ?`,
       )
-      .all(now, limit) as unknown as MessageRow[];
+      .all(now, excludeMarketing ? 1 : 0, limit) as unknown as MessageRow[];
   }
 
   getMessage(id: number): MessageRow | null {
